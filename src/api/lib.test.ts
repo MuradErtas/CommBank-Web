@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getGoalsForUser } from './lib'
+import { API_ROOT, getGoalsForUser } from './lib'
 import { Goal } from './types'
 
 jest.mock('axios')
@@ -49,42 +49,45 @@ describe('getGoalsForUser', () => {
 
     // Assert
     expect(result).not.toBeNull()
-    expect(result).toBeDefined()
+    expect(result).toEqual(mockGoals)
+    expect(result).toHaveLength(mockGoals.length)
     
-    if (result) {
-      result.forEach((goal) => {
-        // Assert that goal is assignable from Goal type
-        const goalTypeCheck: Goal = goal
-        expect(goalTypeCheck).toBeDefined()
-        expect(goalTypeCheck.id).toBeDefined()
-        expect(goalTypeCheck.name).toBeDefined()
-        expect(goalTypeCheck.targetAmount).toBeDefined()
-        expect(goalTypeCheck.balance).toBeDefined()
-        expect(goalTypeCheck.targetDate).toBeDefined()
-        expect(goalTypeCheck.created).toBeDefined()
-        expect(goalTypeCheck.accountId).toBeDefined()
-        expect(goalTypeCheck.transactionIds).toBeDefined()
-        expect(goalTypeCheck.tagIds).toBeDefined()
-        expect(goalTypeCheck.icon).toBeDefined()
-      })
-    }
+    // Assert that each goal is assignable from Goal type
+    result!.forEach((goal) => {
+      const goalTypeCheck: Goal = goal
+      expect(goalTypeCheck).toBeDefined()
+      expect(typeof goalTypeCheck.id).toBe('string')
+      expect(typeof goalTypeCheck.name).toBe('string')
+      expect(typeof goalTypeCheck.targetAmount).toBe('number')
+      expect(typeof goalTypeCheck.balance).toBe('number')
+      expect(goalTypeCheck.targetDate).toBeInstanceOf(Date)
+      expect(goalTypeCheck.created).toBeInstanceOf(Date)
+      expect(typeof goalTypeCheck.accountId).toBe('string')
+      expect(Array.isArray(goalTypeCheck.transactionIds)).toBe(true)
+      expect(Array.isArray(goalTypeCheck.tagIds)).toBe(true)
+      expect(goalTypeCheck.icon === null || typeof goalTypeCheck.icon === 'string').toBe(true)
+    })
 
     // Assert that the API was called with the expected userId
     expect(mockedAxios.get).toHaveBeenCalledWith(
-      `https://fencer-commbank.azurewebsites.net/api/Goal/User/${userId}`
+      `${API_ROOT}/api/Goal/User/${userId}`
     )
     expect(mockedAxios.get).toHaveBeenCalledTimes(1)
-    
-    // Assert that all returned goals are for the expected user
-    // (The API endpoint /api/Goal/User/${userId} filters by userId, 
-    // so all goals in the result are guaranteed to be for that user)
-    if (result) {
-      result.forEach((goal) => {
-        // Each goal is returned from the userId-filtered endpoint, 
-        // ensuring it belongs to the expected user
-        expect(goal).toBeDefined()
-      })
-    }
+  })
+
+  it('should return empty array when no goals exist', async () => {
+    // Arrange
+    mockedAxios.get.mockResolvedValueOnce({
+      data: [],
+    })
+
+    // Act
+    const result = await getGoalsForUser(userId)
+
+    // Assert
+    expect(result).not.toBeNull()
+    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should return null on error', async () => {
