@@ -27,6 +27,17 @@ export async function getGoals(): Promise<Goal[] | null> {
     const response = await axios.get(`${API_ROOT}/api/Goal/User/${user.id}`)
     return response.data
   } catch (error: any) {
+    console.error('Failed to fetch goals for user:', error)
+    return null
+  }
+}
+
+export async function getGoalsForUser(userId: string): Promise<Goal[] | null> {
+  try {
+    const response = await axios.get(`${API_ROOT}/api/Goal/User/${userId}`)
+    return response.data
+  } catch (error: any) {
+    console.error(`Failed to fetch goals for user ${userId}:`, error)
     return null
   }
 }
