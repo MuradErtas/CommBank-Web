@@ -5,16 +5,41 @@ import { MaterialUiPickersDate } from '@material-ui/pickers/typings/date'
 import 'date-fns'
 import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
-import { updateGoal as updateGoalApi } from '../../../api/lib'
+import { updateGoal as updateGoalApi, updateGoalEmoji } from '../../../api/lib'
 import { Goal } from '../../../api/types'
 import { selectGoalsMap, updateGoal as updateGoalRedux } from '../../../store/goalsSlice'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import DatePicker from '../../components/DatePicker'
 import { Theme } from '../../components/Theme'
+import { BaseEmoji } from 'emoji-mart'
+import ThemedEmojiPicker from '../../components/ThemedEmojiPicker'
+import AddIconButton from './AddIconButton'
+import GoalIcon from './GoalIcon'
 
 type Props = { goal: Goal }
 export function GoalManager(props: Props) {
   const dispatch = useAppDispatch()
+  const [emojiPickerIsOpen, setEmojiPickerIsOpen] = useState(false)
+
+  const hasIcon = () => props.goal.icon != null
+
+  const pickEmojiOnClick = (emoji: BaseEmoji, event: React.MouseEvent) => {
+    event.stopPropagation()
+    setEmojiPickerIsOpen(false)
+    
+    const updatedGoal: Goal = {
+      ...goal,
+      icon: emoji.native,
+    }
+    
+    dispatch(updateGoalRedux(updatedGoal))
+    updateGoalEmoji(goal.id, emoji.native)
+  }
+
+  const toggleEmojiPicker = (event: React.MouseEvent) => {
+    event.stopPropagation()
+    setEmojiPickerIsOpen(!emojiPickerIsOpen)
+  }
 
   const goal = useAppSelector(selectGoalsMap)[props.goal.id]
 
@@ -79,6 +104,19 @@ export function GoalManager(props: Props) {
     <GoalManagerContainer>
       <NameInput value={name ?? ''} onChange={updateNameOnChange} />
 
+      <IconSection>
+        {hasIcon() ? (
+          <GoalIcon icon={props.goal.icon} onClick={toggleEmojiPicker} />
+        ) : (
+          <AddIconButton hasIcon={hasIcon()} onClick={toggleEmojiPicker} />
+        )}
+        {emojiPickerIsOpen && (
+          <EmojiPickerContainer onClick={(event) => event.stopPropagation()}>
+            <ThemedEmojiPicker onClick={pickEmojiOnClick} />
+          </EmojiPickerContainer>
+        )}
+      </IconSection>
+
       <Group>
         <Field name="Target Date" icon={faCalendarAlt} />
         <Value>
@@ -111,9 +149,19 @@ export function GoalManager(props: Props) {
 }
 
 type FieldProps = { name: string; icon: IconDefinition }
-type AddIconButtonContainerProps = { shouldShow: boolean }
-type GoalIconContainerProps = { shouldShow: boolean }
-type EmojiPickerContainerProps = { isOpen: boolean; hasIcon: boolean }
+
+const IconSection = styled.div`
+  position: relative;
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+`
+
+const EmojiPickerContainer = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+`
 
 const Field = (props: FieldProps) => (
   <FieldContainer>

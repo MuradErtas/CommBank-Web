@@ -51,3 +51,12 @@ export async function updateGoal(goalId: string, updatedGoal: Goal): Promise<boo
     return false
   }
 }
+
+export async function updateGoalEmoji(goalId: string, emoji: string): Promise<boolean> {
+  try {
+    await axios.put(`${API_ROOT}/api/Goal/${goalId}/emoji`, { icon: emoji })
+    return true
+  } catch (error: any) {
+    return false
+  }
+}
